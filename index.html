@@ -180,12 +180,17 @@ function playMusic(src) {
   if (!muted) music.el.play().catch(() => {});
 }
 function stopMusic() { if (music.el) music.el.pause(); music.cur = null; }
-// browsers block audio until the first tap: start the menu theme then
-document.addEventListener('pointerdown', function once() {
-  document.removeEventListener('pointerdown', once);
+// browsers block audio until the first interaction: unlock on tap, click,
+// OR key press, and retry whatever track should currently be playing
+function unlockAudio() {
+  ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(ev =>
+    document.removeEventListener(ev, unlockAudio));
   audio();
-  if (game.state === 'menu') playMusic(MUSIC.menu);
-});
+  if (music.cur && music.el && music.el.paused && !muted) music.el.play().catch(() => {});
+  else if (game.state === 'menu') playMusic(MUSIC.menu);
+}
+['pointerdown', 'keydown', 'touchstart', 'click'].forEach(ev =>
+  document.addEventListener(ev, unlockAudio));
 
 document.getElementById('btnMute').addEventListener('click', () => {
   muted = !muted;

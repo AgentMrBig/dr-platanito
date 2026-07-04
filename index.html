@@ -163,9 +163,37 @@ const sfx = {
   win: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => blip(f, f, 0.15, 'square', 0.07), i * 120)); },
   lose: () => blip(400, 60, 0.7, 'sawtooth', 0.09),
 };
+// ---------------- music (user-named tracks in audio/) ----------------
+const MUSIC = {
+  menu: 'audio/Dr Platanito Menu.mp3',
+  game: ['audio/Dr Platanito Fever.mp3', 'audio/Dr Platanito Chill.mp3'],
+};
+const music = { el: null, cur: null };
+function playMusic(src) {
+  if (!music.el) { music.el = new Audio(); music.el.loop = true; music.el.volume = 0.4; }
+  if (music.cur === src) {
+    if (!muted && music.el.paused) music.el.play().catch(() => {});
+    return;
+  }
+  music.cur = src;
+  music.el.src = encodeURI(src);
+  if (!muted) music.el.play().catch(() => {});
+}
+function stopMusic() { if (music.el) music.el.pause(); music.cur = null; }
+// browsers block audio until the first tap: start the menu theme then
+document.addEventListener('pointerdown', function once() {
+  document.removeEventListener('pointerdown', once);
+  audio();
+  if (game.state === 'menu') playMusic(MUSIC.menu);
+});
+
 document.getElementById('btnMute').addEventListener('click', () => {
   muted = !muted;
   document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+  if (music.el) {
+    if (muted) music.el.pause();
+    else if (music.cur) music.el.play().catch(() => {});
+  }
 });
 
 // ---------------- board ----------------
@@ -387,6 +415,7 @@ function startLevel(lvl) {
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('touch').style.display = 'block';
   updateHud();
+  playMusic(MUSIC.game[Math.floor(Math.random() * MUSIC.game.length)]); // ¿Fever o Chill?
 }
 function updateHud() {
   document.getElementById('hudVirus').textContent = '🦠 ' + Math.max(0, game.virusLeft);
@@ -394,6 +423,7 @@ function updateHud() {
   document.getElementById('hudLevel').textContent = 'Nivel ' + game.level;
 }
 function showEnd(id, statsId) {
+  stopMusic();
   document.getElementById('touch').style.display = 'none';
   document.getElementById(statsId).textContent =
     `Puntos: ${game.score} · Nivel ${game.level}`;
@@ -582,6 +612,7 @@ document.getElementById('btnNext').addEventListener('click', () => { game.keepSc
 for (const id of ['btnMenu1', 'btnMenu2']) {
   document.getElementById(id).addEventListener('click', () => {
     game.state = 'menu';
+    playMusic(MUSIC.menu);
     document.getElementById('gameover').classList.add('hidden');
     document.getElementById('win').classList.add('hidden');
     document.getElementById('hud').style.display = 'none';
